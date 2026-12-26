@@ -112,8 +112,8 @@ function renderQuickActions(item) {
   if (item?.category === "film" && item.title) {
     const link = document.createElement("a");
     link.className = "action-btn secondary";
-    link.href = "pellicule.html#ajout=" + encodeURIComponent(item.title);
-    link.textContent = "Ouvrir dans Pellicule";
+    link.href = "collection.html#ajout=" + encodeURIComponent(item.title);
+    link.textContent = "Voir dans la collection";
     linkActions.appendChild(link);
   }
   links.forEach((entry) => {

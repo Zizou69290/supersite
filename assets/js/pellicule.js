@@ -36,8 +36,8 @@ let all=films.filter(f=>f.wish===wish),demo=!all.length,query=norm($('q').value.
 let data=(demo?examples:all).filter(f=>(demo||!fmt||fmt===f.format)&&norm([f.title,f.director,f.year,f.edition,f.kind].join(' ')).includes(query))
 let by=$('sort').selectedIndex
 data.sort((a,b)=>by===4?(b.rating||0)-(a.rating||0):by===1?a.title.localeCompare(b.title,'fr'):by===2?b.year-a.year:by===3?a.director.localeCompare(b.director,'fr'):0)
-$('heading').textContent=wish?'Liste de souhaits':'Ma collection'
-$('count').textContent=all.length+' titre'+(all.length>1?'s':'')
+$('owned-total').textContent=films.filter(f=>!f.wish).length
+$('wish-total').textContent=films.filter(f=>f.wish).length
 for(let [id,on] of Object.entries({wish,owned:!wish,list:lines,grid:!lines})){$(id).classList.toggle('active',on);$(id).setAttribute('aria-pressed',on)}
 $('format').disabled=demo
 $('intro').innerHTML=demo?'<b>À découvrir</b>Choisis un film pour commencer '+(wish?'ta liste.':'ta collection.'):''
@@ -109,8 +109,8 @@ f.wish=!!$('dest').selectedIndex;f.format=$('medium').value;f.key||=crypto.rando
 commit(existing?films.map(g=>g.key===f.key?f:g):[f,...films],f.wish,'Film enregistré')}
 }
 $('settings').onclick=()=>{
-show('<h2>Mes sauvegardes</h2><p>Même si tu changes de compte, ta collection, tes souhaits et tes photos restent accessibles aux utilisateurs de ce navigateur. Ils sont conservés dans ce navigateur sur cet appareil. Exporte une copie avant d’effacer les données du site ou de changer d’appareil.</p><button class=red id=out>Exporter les deux listes</button><p>Restaurer une copie remplace les deux listes actuelles.</p><input type=file accept=".json" id=backup hidden><button class=outline id=restore>Importer une sauvegarde</button><p>Recherche de films via Apple iTunes et Cinemeta. Les titres recherchés sont transmis à ces services. Les photos restent sur ton appareil.</p>')
-$('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({pellicule:films})],{type:'application/json'}));a.download='Pellicule-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+show('<h2>Sauvegardes</h2><p>Les listes et photos restent sur cet appareil. Elles sont communes aux comptes qui utilisent ce navigateur. Exporte une copie avant d’effacer les données du site ou de changer d’appareil.</p><button class=red id=out>Exporter les deux listes</button><p>Restaurer une copie remplace les deux listes actuelles.</p><input type=file accept=".json" id=backup hidden><button class=outline id=restore>Importer une sauvegarde</button><p>Recherche de films via Apple iTunes et Cinemeta. Les titres recherchés sont transmis à ces services. Les photos restent sur ton appareil.</p>')
+$('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({pellicule:films})],{type:'application/json'}));a.download='Collection-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 $('restore').onclick=()=>$('backup').click()
 $('backup').onchange=async e=>{try{let arr=JSON.parse(await e.target.files[0].text()).pellicule
 if(!Array.isArray(arr)||!arr.every(f=>typeof f.title==='string'&&typeof f.wish==='boolean'&&typeof f.key==='string'&&typeof f.director==='string'&&['DVD','Blu-ray','4K UHD','HD DVD'].includes(f.format)&&(!f.photo||/^data:image\/jpeg;base64,/.test(f.photo))&&(!f.poster||/^https:\/\//.test(f.poster)))||new Set(arr.map(f=>f.key)).size!==arr.length)throw Error()
@@ -150,7 +150,7 @@ function openSelection(){
   history.replaceState(null,'',location.pathname+location.search)
   const existing = films.find(f=>norm(f.title)===norm(requested))
   if (existing) { tab(existing.wish); edit({...existing}); return }
-  show('<h2>Ajouter à Pellicule</h2><p>'+esc(requested)+'</p><div class="row"><button id="toLibrary" class="red">Collection</button><button id="toWish" class="outline">Souhaits</button></div>')
+  show('<h2>Ajouter un film</h2><p>'+esc(requested)+'</p><div class="row"><button id="toLibrary" class="red">Collection</button><button id="toWish" class="outline">Souhaits</button></div>')
   $('toLibrary').onclick=()=>{tab(false); search(requested)}
   $('toWish').onclick=()=>{tab(true); search(requested)}
 }

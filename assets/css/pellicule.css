@@ -57,3 +57,33 @@ dialog{border:none;background:#faf9f6;color:inherit;padding:30px;border-radius:1
 section{margin-top:22px}
 h1{font-size:clamp(2rem,4vw,3.35rem);font-weight:600;letter-spacing:-.02em}
 @media(max-width:600px){#local{display:block}#local button{display:inline;padding:5px}.bar{height:auto}.tools select{width:100%}}
+
+.collection-title,.collection-actions,.shelves,footer{display:flex;align-items:center}
+.collection-title{justify-content:space-between;padding:clamp(24px,3vw,44px) 0 20px;gap:10px}
+.collection-title h1{font:600 clamp(2.15rem,3.3vw,3.1rem)/1.12 Oswald,sans-serif;letter-spacing:-.025em}
+.collection-actions{gap:10px}
+.collection-actions #settings{border:1px solid var(--line,#ddd);background:var(--paper,#fff);width:44px;height:44px;border-radius:11px}
+.collection-actions #add{min-height:44px;border-radius:11px;padding:12px 18px}
+.shelves{gap:10px;margin-bottom:22px}
+.shelves button{font-size:.94rem;border-radius:40px;padding:8px 14px;min-height:42px;border:1px solid var(--line,#ccc);color:var(--sub,#545454)}
+.shelves button span{font-size:.82rem;font-variant-numeric:tabular-nums;opacity:.8}
+.skin:not(.light) .shelves button.active,.skin:not(.light) .shelves button.active:hover{background:#f6f3eb;color:#171719}
+.light .shelves button.active{background:#202125;color:white}
+.shelves button.active{border-color:transparent}
+.tools{margin-bottom:24px}
+.tools .search{max-width:none}
+footer{padding:18px 0 36px;border-top:1px solid var(--line,#ddd);color:var(--sub,#555);font-size:.88rem;flex-wrap:wrap}
+footer button{font-size:.88rem}
+#cards{padding-bottom:32px}
+@media(max-width:600px){
+.collection-title h1{font-size:clamp(1.7rem,7.8vw,2.1rem)}
+.collection-actions{gap:6px}
+.collection-actions #add{padding:10px;font-size:13px}
+.collection-actions #settings{width:40px}
+.shelves{gap:6px;margin-bottom:15px}
+.shelves button{font-size:13px;gap:6px;padding:8px 11px}
+.shelves button svg{width:16px}
+.tools .search{min-width:0}
+footer #transfer{padding-left:0}
+}
+@media(max-width:380px){.shelves button svg{display:none}.collection-actions #add{padding:9px 7px}.collection-title{gap:4px}}

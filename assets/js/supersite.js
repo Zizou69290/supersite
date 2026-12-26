@@ -38,13 +38,13 @@
     if (modalTitle && info) {
       const link = document.createElement('a');
       link.className = 'action-btn secondary';
-      link.textContent = 'Ouvrir dans Pellicule';
+      link.textContent = 'Voir dans la collection';
       link.hidden = true;
       info.append(link);
       new MutationObserver(() => {
         const name = modalTitle.textContent.split(/\s\(\d{4}\)(?:\s|$)/)[0].trim();
         link.hidden = !name;
-        link.href = 'pellicule.html#ajout=' + encodeURIComponent(name);
+        link.href = 'collection.html#ajout=' + encodeURIComponent(name);
       }).observe(modalTitle,{childList:true});
     }
     const field = one('#filmInput');
