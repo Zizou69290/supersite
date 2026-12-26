@@ -36,7 +36,7 @@
     const courterLink = menu.querySelector('.menu-item-has-submenu .submenu a[href="watch-parter-courter.html"]');
     if (courterLink) {
       if (!courterLink.dataset.originalText) courterLink.dataset.originalText = courterLink.textContent || "Watchlist Courts";
-      courterLink.textContent = mobile ? "Watch Courter" : courterLink.dataset.originalText;
+      courterLink.textContent = mobile ? "Courts et séries" : courterLink.dataset.originalText;
     }
 
     if (mobile) {
@@ -56,11 +56,11 @@
         <input id="auth-pop-user" type="text" autocomplete="username" placeholder="ex: groszizou" />
       </label>
       <label class="auth-popover-field">Mot de passe
-        <input id="auth-pop-pass" type="password" autocomplete="current-password" placeholder="Minimum 4 caracteres" />
+        <input id="auth-pop-pass" type="password" autocomplete="current-password" placeholder="Minimum 4 caractères" />
       </label>
       <div class="auth-popover-actions">
         <button id="auth-pop-login" class="action-btn">Connexion</button>
-        <button id="auth-pop-register" class="action-btn secondary">Creer un compte</button>
+        <button id="auth-pop-register" class="action-btn secondary">Créer un compte</button>
       </div>
     `;
   }

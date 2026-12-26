@@ -109,6 +109,13 @@ function renderQuickActions(item) {
     : [];
 
   linkActions.innerHTML = "";
+  if (item?.category === "film" && item.title) {
+    const link = document.createElement("a");
+    link.className = "action-btn secondary";
+    link.href = "pellicule.html#ajout=" + encodeURIComponent(item.title);
+    link.textContent = "Ouvrir dans Pellicule";
+    linkActions.appendChild(link);
+  }
   links.forEach((entry) => {
     const a = document.createElement("a");
     a.className = "action-btn secondary";

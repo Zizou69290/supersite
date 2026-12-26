@@ -122,6 +122,7 @@ function topCard(item) {
   article.tabIndex = 0;
   article.setAttribute("role", "link");
   const target = `top.html?id=${encodeURIComponent(item.id)}`;
+  article.dataset.permalink = target;
 
   const ownerMeta = item.ownerUsername ? `, par ${ownerBadge(item.ownerUsername)}` : "";
   const topDate = fmtTopDateFromTimestamp(item.updatedAt);
@@ -129,7 +130,7 @@ function topCard(item) {
   const avg = Number.isFinite(Number(item.averageScore)) ? Number(item.averageScore) : null;
   const avgDisplay = avg === null ? "☆☆☆☆☆" : `${"★".repeat(Math.max(0, Math.min(5, Math.round(avg / 2))))}${"☆".repeat(5 - Math.max(0, Math.min(5, Math.round(avg / 2))))} (${formatScoreValue(avg)}/10)`;
   article.innerHTML = `
-    <img src="${item.displayCover || item.cover || DEFAULT_COVER}" alt="${item.title || "Top"}" />
+    <img src="${item.displayCover || item.cover || DEFAULT_COVER}" loading="lazy" decoding="async" alt="" />
     <div class="card-body">
       <p class="meta">${metaPrefix} le ${topDate}${ownerMeta}</p>
       <h3>${item.title || "Sans titre"}</h3>

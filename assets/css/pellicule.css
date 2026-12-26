@@ -47,3 +47,13 @@ dialog{border:none;background:#faf9f6;color:inherit;padding:30px;border-radius:1
 .skin:not(.light) .search input:focus-visible{outline:none}
 
 .wrap{width:min(1180px,92vw)}.panel{min-height:80vh;padding-bottom:50px}h1,h2{font-family:Oswald,sans-serif;letter-spacing:-.025em}#local{font-size:14px;padding-top:16px;flex-wrap:wrap;color:inherit}#local button{text-decoration:underline}dialog{color:inherit}.skin:not(.light) dialog{color:#f2f2ee}#toast{z-index:90} @media(max-width:390px){.bar strong{font-size:18px}.bar #add{font-size:12px}}
+.skin:not(.light),.skin:not(.light) .panel,.skin:not(.light) header{background:#101114;--paper:#1a1b20;--red:#ff7849;--line:#34363f}
+.wrap{width:min(1240px,100% - clamp(16px,4.2vw,72px)*2)}
+.skin:not(.light) .red{background:#ff7849;color:#241109}
+.skin:not(.light) .red:hover{background:#ff966e}
+#local{font-size:.875rem;gap:4px;color:#777;line-height:1.4}
+.skin:not(.light) #local{color:#b6b7c0}
+#local button{font-size:.875rem}
+section{margin-top:22px}
+h1{font-size:clamp(2rem,4vw,3.35rem);font-weight:600;letter-spacing:-.02em}
+@media(max-width:600px){#local{display:block}#local button{display:inline;padding:5px}.bar{height:auto}.tools select{width:100%}}

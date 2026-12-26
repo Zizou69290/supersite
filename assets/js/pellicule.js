@@ -59,7 +59,7 @@ t.onabort=()=>alert('Échec de la sauvegarde. Vérifie ton espace disponible.')
 }
 const req=indexedDB.open('supersite-pellicule',1)
 req.onupgradeneeded=()=>req.result.createObjectStore('films')
-req.onsuccess=()=>{db=req.result;let r=db.transaction('films').objectStore('films').get('all');r.onsuccess=()=>{films=r.result||[];render()}}
+req.onsuccess=()=>{db=req.result;let r=db.transaction('films').objectStore('films').get('all');r.onsuccess=()=>{films=r.result||[];render();openSelection()}}
 req.onerror=()=>alert('Impossible d’ouvrir la collection locale.')
 render()
 $('add').onclick=()=>search()
@@ -143,3 +143,15 @@ function bindExtras(f){
 }
 
 $('transfer').onclick=()=>$('settings').click();
+
+function openSelection(){
+  const requested = new URLSearchParams(location.hash.slice(1)).get('ajout')?.trim().slice(0,200)
+  if (!requested) return
+  history.replaceState(null,'',location.pathname+location.search)
+  const existing = films.find(f=>norm(f.title)===norm(requested))
+  if (existing) { tab(existing.wish); edit({...existing}); return }
+  show('<h2>Ajouter à Pellicule</h2><p>'+esc(requested)+'</p><div class="row"><button id="toLibrary" class="red">Collection</button><button id="toWish" class="outline">Souhaits</button></div>')
+  $('toLibrary').onclick=()=>{tab(false); search(requested)}
+  $('toWish').onclick=()=>{tab(true); search(requested)}
+}
+window.addEventListener('hashchange',openSelection)

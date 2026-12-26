@@ -598,12 +598,13 @@ function reviewCard(item) {
   article.setAttribute("role", "link");
   const accent = item.accent || "#f25f29";
   const target = `review.html?id=${encodeURIComponent(item.id)}`;
+  article.dataset.permalink = target;
 
   const ownerMeta = item.ownerUsername ? `, par ${ownerBadge(item.ownerUsername)}` : "";
   const metaPrefix = isDraft ? "Brouillon" : "Publié";
   const draftBadge = isDraft ? '<span class="draft-pill">Brouillon</span>' : "";
   article.innerHTML = `
-    <img src="${item.cover || DEFAULT_COVER}" alt="${escapeHtml(item.title || "Review")}" />
+    <img src="${item.cover || DEFAULT_COVER}" loading="lazy" decoding="async" alt="${escapeHtml(item.title || "Review")}" />
     <div class="card-body">
       <p class="meta">${metaPrefix} le ${fmtDate(item.date)}${ownerMeta}</p>
       <h3>${escapeHtml(item.title || "Sans titre")}</h3>
@@ -1966,7 +1967,7 @@ async function renderAll() {
       .filter((item) => selectedFilter === "all" || item.category === selectedFilter);
     visibleReviews.forEach((item) => reviewsGrid.appendChild(reviewCard(item)));
     if (!visibleReviews.length) {
-      reviewsGrid.appendChild(createListingState("Bah y'a plus rien là, t'as abusé sur les filtres"));
+      reviewsGrid.appendChild(createListingState("Aucune review ne correspond à ces filtres."));
     }
     if (reviewsResultsMeta) {
       const count = visibleReviews.length;

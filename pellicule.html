@@ -10,14 +10,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/supersite.css" />
+  <script defer src="assets/js/supersite.js"></script>
 </head>
 <body>
+  <a class="ss-skip" href="#pellicule">Aller au contenu</a>
   <div class="noise"></div>
 
   <header class="hero">
-    <nav class="topbar container">
+    <nav class="topbar container" aria-label="Navigation principale">
       <a class="brand" href="index.html"><img src="pouce.png" alt="" class="brand-icon" aria-hidden="true" /><span>SUPERSITE</span></a>
-      <button id="menu-toggle" class="menu-toggle" aria-label="Ouvrir le menu">Menu</button>
+      <button id="menu-toggle" class="menu-toggle" aria-label="Ouvrir le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>Menu</button>
       <ul id="menu" class="menu">
         <li><a href="index.html">Reviews</a></li>
         <li><a href="tops.html">Tops</a></li>
@@ -26,7 +29,7 @@
           <a href="watch-parter-watchlist.html">Watch Parter</a>
           <ul class="submenu" aria-label="Sous-menu Watch Parter">
             <li><a href="watch-parter-watchlist.html">Watchlist</a></li>
-            <li><a href="watch-parter-courter.html">Watchlist Courts</a></li>
+            <li><a href="watch-parter-courter.html">Courts et séries</a></li>
             <li><a href="watch-parter-duel.html">Duel de films</a></li>
             <li><a href="watch-parter-bingo.html">Bingo</a></li>
           </ul>
