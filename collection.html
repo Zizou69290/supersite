@@ -47,20 +47,20 @@
       <div class="collection-title">
         <h1>Collection</h1>
         <div class="collection-actions">
-          <button id="settings" title="Importer, exporter et régler la collection" aria-label="Sauvegardes et réglages" data-i="gear"></button>
-          <button class="red" id="add" data-i="plus">Ajouter un film</button>
+          <button hidden id="settings" title="Importer, exporter et régler la collection" aria-label="Sauvegardes et réglages" data-i="gear"></button>
+          <button class="red" hidden id="add" data-i="plus">Ajouter un film</button>
         </div>
       </div>
       <div class="shelves" role="group" aria-label="Afficher">
-        <button id="owned" data-i="stack">Mes films <span id="owned-total"></span></button>
-        <button id="wish" data-i="heart">Liste de souhaits <span id="wish-total"></span></button>
+        <button id="owned" data-i="stack">Films <span id="owned-total"></span></button>
+        <button hidden id="wish" data-i="heart">Liste de souhaits <span id="wish-total"></span></button>
       </div>
-<div class=tools><label class=search><span data-i=search></span><input id=q type=search placeholder="Rechercher un film, un réalisateur…"></label>
+<div class=tools><label class=search><span data-i=search></span><input id=q type=search placeholder="Vérifier un titre ou un réalisateur…"></label>
 <select id=format aria-label="Format"><option value="">Tous les formats</option><option>DVD</option><option>Blu-ray</option><option>4K UHD</option><option>HD DVD</option></select>
 <select id=sort aria-label="Trier"><option>Ajouts récents</option><option>Titre A – Z</option><option>Année décroissante</option><option>Réalisateur</option><option>Beauté de l’édition</option></select>
 <div class=views><button id=grid data-i=grid aria-label=Grille></button><button id=list data-i=list aria-label=Liste></button></div></div>
-<div id=intro></div><div id=cards></div>
-      <footer>Enregistrement local dans ce navigateur.<button id="transfer">Importer / exporter</button><button id="theme" type="button" aria-label="Activer le thème clair"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path id="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></footer></div>
+<div id=intro>Chargement de la collection…</div><div id=cards></div>
+      <footer><span id="sync" role="status">Connexion à la collection…</span><button id="transfer">Importer / exporter</button><button id="theme" type="button" aria-label="Activer le thème clair"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path id="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></footer></div>
 <dialog id=modal><button id=close data-i=x aria-label=Fermer></button><div id=body></div></dialog>
 <div id=toast role=status></div></div></div>
   </template>

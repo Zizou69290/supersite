@@ -23,7 +23,7 @@ const examples=[
 ['Princesse Mononoké',1997,'Hayao Miyazaki','tt0119698','cMYCDADoLKLbB83g4WnJegaZimC']
 ].map(([title,year,director,id,p])=>({title,year,director,id,poster:p?'https://image.tmdb.org/t/p/w500/'+p+'.jpg':meta(id)}))
 root.addEventListener('error',e=>{let i=e.target;if(i.tagName!='IMG')return;if(i.dataset.alt&&i.src!=i.dataset.alt)i.src=i.dataset.alt;else i.style.visibility='hidden'},true)
-let db,films=[],wish=false,lines=false,timer,sequence=0
+let films=[],wish=false,lines=false,timer,sequence=0
 const modal=$('modal'),body=$('body'),norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 function say(msg){clearTimeout(timer);$('toast').textContent=msg;timer=setTimeout(()=>$('toast').textContent='',2900)}
 function show(html){sequence++;body.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
@@ -32,7 +32,8 @@ modal.onclose=()=>sequence++
 function cover(f){let url=f.photo||f.poster||(f.id&&meta(f.id));return url?'<img loading="lazy" alt="" referrerpolicy="no-referrer" src="'+esc(url)+'" data-alt="'+esc(f.photo?(f.poster||(f.id&&meta(f.id))):f.id?'https://images.metahub.space/poster/small/'+f.id+'/img':'')+'">':''}
 function info(f){return '<div class="info"><b>'+esc(f.title)+'</b><small>'+[f.year,f.director,f.edition].filter(Boolean).map(esc).join(' · ')+'</small>'+stars(f)+'</div>'}
 function render(){
-let all=films.filter(f=>f.wish===wish),demo=!all.length,query=norm($('q').value.trim()),fmt=$('format').value
+if(!ready)return
+let all=films.filter(f=>f.wish===wish),demo=false,query=norm($('q').value.trim()),fmt=$('format').value
 let data=(demo?examples:all).filter(f=>(demo||!fmt||fmt===f.format)&&norm([f.title,f.director,f.year,f.edition,f.kind].join(' ')).includes(query))
 let by=$('sort').selectedIndex
 data.sort((a,b)=>by===4?(b.rating||0)-(a.rating||0):by===1?a.title.localeCompare(b.title,'fr'):by===2?b.year-a.year:by===3?a.director.localeCompare(b.director,'fr'):0)
@@ -43,27 +44,167 @@ $('format').disabled=demo
 $('intro').innerHTML=demo?'<b>À découvrir</b>Choisis un film pour commencer '+(wish?'ta liste.':'ta collection.'):''
 let cards=$('cards');cards.className=lines?'lines':''
 cards.innerHTML=data.map(f=>'<button class="card"><div class="cover"><em>'+esc(f.title)+'</em>'+cover(f)+(demo?'<span class="quick">'+icon('plus')+'</span>':'<span class="badge '+(f.format==='DVD'?'dvd':f.format==='4K UHD'?'uhd':'')+'">'+esc(f.format)+'</span>')+'</div>'+info(f)+'</button>').join('')
-Array.from(cards.children).forEach((el,i)=>el.onclick=()=>edit({...data[i]}))
-if(!data.length){cards.innerHTML='<button class=outline id=more>'+(query?'Chercher en ligne':'Effacer les filtres')+'</button>';$('more').onclick=()=>query?search($('q').value):tab(wish)}
+Array.from(cards.children).forEach((el,i)=>el.onclick=()=>canEdit?edit({...data[i]}):details(data[i]))
+if(!data.length){
+  cards.style.gridTemplateColumns='1fr'
+  cards.innerHTML='<p>'+(query||fmt?'Aucun titre ne correspond à ces filtres.':wish?'Aucun souhait pour le moment.':'Aucun film dans la collection.')+'</p>'
+  if(query||fmt){
+    cards.insertAdjacentHTML('beforeend','<button class=outline id=clear>Effacer les filtres</button>')
+    $('clear').onclick=()=>tab(wish)
+  }
+  if(canEdit&&query){
+    cards.insertAdjacentHTML('beforeend','<button class=outline id=more>Chercher en ligne</button>')
+    $('more').onclick=()=>search($('q').value)
+  }
+}else cards.style.gridTemplateColumns=''
 }
 function tab(v){wish=v;$('q').value=$('format').value='';render()}
 $('owned').onclick=()=>tab(false);$('wish').onclick=()=>tab(true)
 $('grid').onclick=()=>{lines=false;render()};$('list').onclick=()=>{lines=true;render()}
 for(let id of ['format','q','sort'])$(id).oninput=render
-$('q').onkeydown=e=>{if(e.key==='Enter')search(e.target.value)}
-function commit(next,v,msg){
-if(!db)return alert('Stockage local indisponible. Autorise les données du site.')
-let t=db.transaction('films','readwrite');t.objectStore('films').put(next,'all')
-t.oncomplete=()=>{films=next;modal.close();tab(v);say(msg)}
-t.onabort=()=>alert('Échec de la sauvegarde. Vérifie ton espace disponible.')
+$('q').onkeydown=e=>{if(e.key==='Enter'&&canEdit&&ready&&e.target.value.trim())search(e.target.value)}
+const editors = new Set(['xU6ZSnOEdoZvYCUWXZnHm8YqJQ32'])
+let authReady=false,canEdit=false, ready=false, busy=false, shared=null, personal=null, stopPrivate=null, session=0
+let cloud, publicRef, privateRef
+const status=$('sync')
+const localCopy=()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('supersite-pellicule',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('films')
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>{
+    const db=req.result
+    const read=db.transaction('films').objectStore('films').get('all')
+    read.onsuccess=()=>{resolve(read.result||[]);db.close()}
+    read.onerror=()=>reject(read.error)
+  }
+})
+function syncPage(){
+  if(!authReady||!shared || (canEdit&&!personal))return
+  const notes=new Map((personal||[]).filter(f=>!f.wish).map(f=>[f.key,f.notes]))
+  films=shared.map(f=>({...f,wish:false,notes:notes.get(f.key)||''})).concat((personal||[]).filter(f=>f.wish))
+  films.sort((a,b)=>b.added-a.added)
+  ready=true
+  $('settings').hidden=$('add').hidden=$('wish').hidden=$('transfer').hidden=!canEdit
+
+  status.textContent=canEdit?'Collection partagée · Les souhaits et les commentaires personnels sont réservés aux gestionnaires.':'Collection partagée · Lecture seule'
+  render()
+  if(!films.length&&canEdit&&!busy)localCopy().then(a=>{
+    if(a.length&&canEdit&&!films.length&&!busy){
+      $('intro').innerHTML='<button class="red" id="startImport">Importer mes '+a.length+' titres locaux</button>'
+      $('startImport').onclick=()=>$('settings').click()
+    }
+  }).catch(()=>{})
+  if(!modal.open)openSelection()
 }
-const req=indexedDB.open('supersite-pellicule',1)
-req.onupgradeneeded=()=>req.result.createObjectStore('films')
-req.onsuccess=()=>{db=req.result;let r=db.transaction('films').objectStore('films').get('all');r.onsuccess=()=>{films=r.result||[];render();openSelection()}}
-req.onerror=()=>alert('Impossible d’ouvrir la collection locale.')
-render()
+function disconnected(){
+  ready=false
+  status.textContent='Synchronisation indisponible. Recharge la page pour réessayer.'
+  $('intro').textContent=status.textContent
+}
+function subscribe(){
+  window.ReviewsStore.getCurrentUser()
+  cloud=firebase.firestore()
+  publicRef=cloud.collection('dvdLibrary')
+  privateRef=cloud.collection('dvdPrivate')
+  const rows=s=>s.docs.map(doc=>({...doc.data(),key:doc.id}))
+  publicRef.onSnapshot(snapshot=>{shared=rows(snapshot);syncPage()},disconnected)
+  window.ReviewsStore.onAuthChanged(user=>{
+    authReady=true
+    const current=++session
+    if(stopPrivate)stopPrivate()
+    modal.close()
+    canEdit=editors.has(user?.uid)
+    personal=null;films=[];wish=false;ready=false
+    $('settings').hidden=$('add').hidden=$('wish').hidden=$('transfer').hidden=true
+    $('cards').replaceChildren()
+    $('intro').textContent='Chargement…'
+    $('q').value=''
+    $('wish-total').textContent=''
+    if(canEdit){
+      stopPrivate=privateRef.onSnapshot(snapshot=>{
+        if(current!==session)return
+        personal=rows(snapshot);syncPage()
+      },disconnected)
+    }else syncPage()
+  })
+}
+async function smallPhoto(data){
+  if(!data)return ''
+  if(!/^data:image\/jpeg;base64,/.test(data))throw Error('Image non prise en charge.')
+  const img=new Image()
+  img.src=data
+  await img.decode()
+  const canvas=document.createElement('canvas')
+  let size=560
+  for(let i=0;i<8;i++){
+    const scale=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight))
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+    const result=canvas.toDataURL('image/jpeg',.84)
+    if(result.length<=60000)return result
+    size*=.8
+  }
+  throw Error('Photo trop volumineuse.')
+}
+async function commit(next,v,msg){
+  if(!canEdit||!ready||busy)return
+  const current=session
+  busy=true
+  const before=new Map(films.map(f=>[f.key,f]))
+  const keep=new Set(next.map(f=>f.key))
+  const batch=cloud.batch()
+  let writes=0,bytes=0
+  const write=(ref,value)=>{
+    writes++
+    if(value){bytes+=new TextEncoder().encode(JSON.stringify(value)).length;batch.set(ref,value)}
+    else batch.delete(ref)
+  }
+  try{
+    if(keep.size!==next.length)throw Error('Identifiants en double.')
+    const now=Date.now()
+    for(const [key,f] of before)if(!keep.has(key)){
+      if(!f.wish)write(publicRef.doc(key))
+      if(f.wish||f.notes)write(privateRef.doc(key))
+    }
+    for(const [idx,f] of next.entries()){
+      if(!/^[a-zA-Z0-9_-]{1,120}$/.test(f.key))throw Error('Identifiant invalide.')
+      const prev=before.get(f.key)
+      if(prev===f)continue
+      if(current!==session)throw Error('Compte modifié.')
+      status.textContent='Enregistrement… '+(idx+1)+' / '+next.length
+      if(next.length>5&&modal.open)$('progress')&&($('progress').textContent=status.textContent)
+      const photo=prev&&prev.photo===f.photo?f.photo||'':await smallPhoto(f.photo)
+      const data={title:String(f.title),year:String(f.year||''),director:String(f.director||''),kind:String(f.kind||''),rating:Number(f.rating)||0,format:f.format,edition:String(f.edition||''),id:/^tt\d+$/.test(f.id)?f.id:'',poster:/^https:\/\//.test(f.poster)?f.poster:'',photo,added:prev?.added||now-idx}
+      const notes=String(f.notes||'')
+      if(f.wish){
+        write(privateRef.doc(f.key),{...data,wish:true,notes})
+        if(prev&&!prev.wish)write(publicRef.doc(f.key))
+      }else{
+        write(publicRef.doc(f.key),data)
+        if(notes)write(privateRef.doc(f.key),{notes,wish:false})
+        else if(prev?.wish||prev?.notes)write(privateRef.doc(f.key))
+      }
+    }
+    if(bytes>8000000||writes>480)throw Error('Import trop volumineux. Aucune modification appliquée.')
+    if(current!==session)throw Error('Compte modifié.')
+    await batch.commit()
+    if(current===session){modal.close();tab(v);say(msg)}
+  }catch(err){
+    const message=err.code?'Échec de la synchronisation. Vérifie ta connexion et tes droits.':err.message
+    alert(message)
+  }finally{busy=false;syncPage();if($('progress'))$('progress').textContent=''}
+}
+function details(f){
+  show('<h2>'+esc(f.title)+'</h2><div class="row"><div id="preview">'+cover(f)+'</div><div><b>'+esc(f.format)+'</b><p>'+[f.edition,f.year,f.director].filter(Boolean).map(esc).join(' · ')+'</p>'+stars(f)+'</div></div><div class="row links"><a id="letter" target="_blank" rel="noopener noreferrer">Letterboxd</a><a id="trailer" target="_blank" rel="noopener noreferrer">Trailer</a></div>')
+  const img=$('preview').querySelector('img');if(img)img.id='pic'
+  $('letter').href=/^tt[0-9]+$/.test(f.id)&&f.kind!=='Série'&&!f.title.includes('Quadrilogy')?'https://letterboxd.com/imdb/'+f.id+'/':'https://letterboxd.com/search/films/'+encodeURIComponent(f.title+' '+f.year)+'/'
+  $('trailer').href='https://www.youtube.com/results?search_query='+encodeURIComponent(f.title+' trailer vostfr')
+}
+
 $('add').onclick=()=>search()
 function search(initial=''){
+if(!canEdit||!ready)return
 show('<h2>Ajouter un film</h2><input id=term type=search placeholder="Titre du film…" aria-label="Titre du film"><button id=manual class=outline>Saisie manuelle</button><div id=results></div>')
 let term=$('term'),results=$('results'),delay
 term.value=initial;term.focus()
@@ -90,6 +231,7 @@ get('https://v3-cinemeta.strem.io/catalog/movie/top/search='+encodeURIComponent(
 if(initial)term.oninput()
 }
 function edit(f){
+if(!canEdit||!ready)return
 const originalTitle=f.title||'',originalYear=String(f.year||'');let existing=!!f.key;f.wish??=wish
 show('<h2>'+(existing?'Mon exemplaire':'Ajouter un film')+'</h2><form id=editor><div class=row><div id=preview></div><div><button type=button class=outline id=upload>Importer une image</button><button type=button id=camera>Prendre une photo</button><button type=button id=reset>Retirer la photo</button><input type=file hidden accept="image/*" id=file></div></div><div class="row links"><a id="letter" target="_blank" rel="noopener noreferrer">Letterboxd</a><a id="trailer" target="_blank" rel="noopener noreferrer">Trailer</a></div><div class="rating">Beauté de l’édition<div id="stars"></div></div><label>Titre<input required maxlength=200 id=title></label><div class=row><label style="flex:2">Réalisation<input id=director></label><label>Année<input type=number min=1870 max=2200 id=year></label></div><div class=row><label>Destination<select id=dest><option>Collection</option><option>Liste de souhaits</option></select></label><label>Format<select id=medium><option>DVD</option><option>Blu-ray</option><option>4K UHD</option><option>HD DVD</option></select></label></div><label>Édition<input id=edition placeholder="Steelbook, Criterion, coffret…"></label><label>Notes<textarea id=notes placeholder="État, emplacement, prêt…"></textarea></label><div class=row><button class=red id=save>'+(existing?'Enregistrer':'Ajouter')+'</button><button type=button id=remove class=danger>'+(existing?'Supprimer':'Retour')+'</button></div></form>')
 let image=()=>{$('preview').innerHTML=cover(f)||'<img alt="Sans affiche">';$('preview').firstChild.id='pic';$('reset').hidden=!f.photo}
@@ -109,12 +251,23 @@ f.wish=!!$('dest').selectedIndex;f.format=$('medium').value;f.key||=crypto.rando
 commit(existing?films.map(g=>g.key===f.key?f:g):[f,...films],f.wish,'Film enregistré')}
 }
 $('settings').onclick=()=>{
-show('<h2>Sauvegardes</h2><p>Les listes et photos restent sur cet appareil. Elles sont communes aux comptes qui utilisent ce navigateur. Exporte une copie avant d’effacer les données du site ou de changer d’appareil.</p><button class=red id=out>Exporter les deux listes</button><p>Restaurer une copie remplace les deux listes actuelles.</p><input type=file accept=".json" id=backup hidden><button class=outline id=restore>Importer une sauvegarde</button><p>Recherche de films via Apple iTunes et Cinemeta. Les titres recherchés sont transmis à ces services. Les photos restent sur ton appareil.</p>')
+if(!canEdit||!ready)return
+show('<h2>Collection partagée</h2><p>Les films, leurs photos et leurs étoiles sont publics. Les notes personnelles et la liste de souhaits restent réservées aux gestionnaires.</p><button class=red id=out>Exporter les deux listes</button><p>Une restauration remplace les deux listes partagées. Garde une copie avant de continuer.</p><input type=file accept=".json" id=backup hidden><button class=outline id=restore>Importer une sauvegarde</button><p id=progress role=status></p><button id=migrate hidden class=red></button>')
+const migrate=$('migrate')
+if(!films.length)localCopy().then(arr=>{
+ if(arr.length&&migrate.isConnected){
+  migrate.hidden=false
+  migrate.textContent='Publier la collection locale ('+arr.length+' titres)'
+  migrate.onclick=()=>{
+   if(!films.length&&confirm('Publier les films possédés et leurs photos sur le site ?'))commit(arr,false,'Collection publiée')
+  }
+ }
+}).catch(()=>{})
 $('out').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({pellicule:films})],{type:'application/json'}));a.download='Collection-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 $('restore').onclick=()=>$('backup').click()
 $('backup').onchange=async e=>{try{let arr=JSON.parse(await e.target.files[0].text()).pellicule
 if(!Array.isArray(arr)||!arr.every(f=>typeof f.title==='string'&&typeof f.wish==='boolean'&&typeof f.key==='string'&&typeof f.director==='string'&&['DVD','Blu-ray','4K UHD','HD DVD'].includes(f.format)&&(!f.photo||/^data:image\/jpeg;base64,/.test(f.photo))&&(!f.poster||/^https:\/\//.test(f.poster)))||new Set(arr.map(f=>f.key)).size!==arr.length)throw Error()
-if(confirm('Remplacer les deux listes par cette sauvegarde de '+arr.length+' films ?'))commit(arr,false,'Sauvegarde restaurée')}catch{alert('Sauvegarde invalide.')}}
+if(confirm('Publier les films et photos et remplacer les deux listes partagées avec cette sauvegarde de '+arr.length+' films ?'))commit(arr,false,'Sauvegarde restaurée')}catch{alert('Sauvegarde invalide.')}}
 }
 
 function stars(f){
@@ -146,12 +299,15 @@ $('transfer').onclick=()=>$('settings').click();
 
 function openSelection(){
   const requested = new URLSearchParams(location.hash.slice(1)).get('ajout')?.trim().slice(0,200)
-  if (!requested) return
+  if (!requested||!ready) return
   history.replaceState(null,'',location.pathname+location.search)
   const existing = films.find(f=>norm(f.title)===norm(requested))
-  if (existing) { tab(existing.wish); edit({...existing}); return }
+  if (existing) { tab(existing.wish); canEdit?edit({...existing}):details(existing); return }
+  if(!canEdit){$('q').value=requested;render();return}
   show('<h2>Ajouter un film</h2><p>'+esc(requested)+'</p><div class="row"><button id="toLibrary" class="red">Collection</button><button id="toWish" class="outline">Souhaits</button></div>')
   $('toLibrary').onclick=()=>{tab(false); search(requested)}
   $('toWish').onclick=()=>{tab(true); search(requested)}
 }
 window.addEventListener('hashchange',openSelection)
+
+try{subscribe()}catch{disconnected()}
